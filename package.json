@@ -1,0 +1,40 @@
+{
+  "name": "reserva360-proyecto-final",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicacion base para el proyecto final de QA Automation",
+  "main": "src/dev.js",
+  "scripts": {
+    "build": "node scripts/validate-build.js",
+    "start": "node src/dev.js",
+    "start:gateway": "node src/gateway.js",
+    "start:inventory": "node src/inventory.js",
+    "start:booking": "node src/booking.js",
+    "test": "npm run build && npm run test:integration && npm run test:contract && npm run test:resilience && npm run test:e2e",
+    "test:integration": "vitest run tests/integration",
+    "test:resilience": "vitest run tests/resilience",
+    "ci:integration": "vitest run tests/integration tests/resilience --reporter=default --reporter=json --outputFile=artifacts/integration-resilience-results.json",
+    "test:contract:consumer": "vitest run tests/contract/booking.consumer.pact.test.js",
+    "test:contract:provider": "vitest run tests/contract/inventory.provider.pact.test.js",
+    "test:contract": "npm run test:contract:consumer && npm run test:contract:provider",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
+    "perf:smoke": "node performance/run-k6.js smoke",
+    "perf:load": "node performance/run-k6.js load",
+    "perf:stress": "node performance/run-k6.js stress",
+    "perf:spike": "node performance/run-k6.js spike",
+    "perf:all": "node performance/run-k6.js all"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@pact-foundation/pact": "^17.1.4",
+    "@playwright/test": "^1.65.2",
+    "vitest": "^5.1.2"
+  }
+}

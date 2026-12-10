@@ -1,0 +1,424 @@
+{
+  "root_group": {
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "checks": [
+          {
+            "path": "::setup::setup: gateway /api/health responde 200 UP",
+            "id": "e450dd3a02e65a22ca7970bb959d1f18",
+            "passes": 1,
+            "fails": 0,
+            "name": "setup: gateway /api/health responde 200 UP"
+          }
+        ],
+        "name": "setup",
+        "path": "::setup",
+        "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+        "groups": []
+      },
+      {
+        "name": "01_consulta_catalogo_y_disponibilidad",
+        "path": "::01_consulta_catalogo_y_disponibilidad",
+        "id": "b1ff3b08cf5dcfbc1eec4c07087039d7",
+        "groups": [],
+        "checks": [
+          {
+            "name": "GET /api/inventory/rooms status 200",
+            "path": "::01_consulta_catalogo_y_disponibilidad::GET /api/inventory/rooms status 200",
+            "id": "f1b67b56236564321662b50738c36c98",
+            "passes": 6394,
+            "fails": 0
+          },
+          {
+            "name": "GET /api/inventory/rooms retorna 3 habitaciones",
+            "path": "::01_consulta_catalogo_y_disponibilidad::GET /api/inventory/rooms retorna 3 habitaciones",
+            "id": "73ea8947a1b5e5aea496a2a758e34528",
+            "passes": 6394,
+            "fails": 0
+          },
+          {
+            "fails": 0,
+            "name": "GET availability status 200",
+            "path": "::01_consulta_catalogo_y_disponibilidad::GET availability status 200",
+            "id": "096482296b8b7061b93884b0f8643ee2",
+            "passes": 6394
+          },
+          {
+            "name": "GET availability estructura válida",
+            "path": "::01_consulta_catalogo_y_disponibilidad::GET availability estructura válida",
+            "id": "9d172ea198e9197492ef33e80d4176c2",
+            "passes": 6394,
+            "fails": 0
+          }
+        ]
+      },
+      {
+        "groups": [],
+        "checks": [
+          {
+            "name": "POST /api/bookings/bookings retorna 201 (confirmada) o 409 (sin cupo)",
+            "path": "::02_flujo_creacion_reserva::POST /api/bookings/bookings retorna 201 (confirmada) o 409 (sin cupo)",
+            "id": "58c435ca1e80284deef79dd6744df5c8",
+            "passes": 6394,
+            "fails": 0
+          },
+          {
+            "id": "39ba9118a83965eb93d227f2e23d0941",
+            "passes": 6394,
+            "fails": 0,
+            "name": "POST /api/bookings/bookings mantiene contrato de negocio",
+            "path": "::02_flujo_creacion_reserva::POST /api/bookings/bookings mantiene contrato de negocio"
+          }
+        ],
+        "name": "02_flujo_creacion_reserva",
+        "path": "::02_flujo_creacion_reserva",
+        "id": "7239b146524192897bc54366754b6594"
+      },
+      {
+        "checks": [
+          {
+            "name": "GET /api/bookings/bookings status 200",
+            "path": "::03_verificacion_listado_reservas::GET /api/bookings/bookings status 200",
+            "id": "e22b4409f67d7dbabeeea14bf1b7f61f",
+            "passes": 2145,
+            "fails": 0
+          },
+          {
+            "name": "Integridad sin sobreventa (reservas <= 2)",
+            "path": "::03_verificacion_listado_reservas::Integridad sin sobreventa (reservas <= 2)",
+            "id": "a9ffe35ac71e5bc8d4d7d9793437976d",
+            "passes": 2145,
+            "fails": 0
+          }
+        ],
+        "name": "03_verificacion_listado_reservas",
+        "path": "::03_verificacion_listado_reservas",
+        "id": "f37aa3813d7b5e3f9d7ffd70f9985f1e",
+        "groups": []
+      }
+    ],
+    "checks": [],
+    "name": ""
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 180075.4047
+  },
+  "metrics": {
+    "reserva360_technical_errors": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 21327
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 131.985,
+        "p(90)": 10.383799999999999,
+        "p(95)": 15.1102,
+        "avg": 5.6380044683045725,
+        "min": 0,
+        "med": 3.93255
+      }
+    },
+    "reserva360_booking_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 131.985,
+        "p(90)": 12.45719,
+        "p(95)": 16.700414999999992,
+        "avg": 7.111972333437588,
+        "min": 0,
+        "med": 5.0794
+      },
+      "thresholds": {
+        "p(95)<1500": {
+          "ok": true
+        }
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 40,
+        "min": 40,
+        "max": 40
+      }
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 6394,
+        "rate": 35.507347661676526
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.7688866232183084,
+        "min": 0,
+        "med": 0.40645,
+        "max": 21.34,
+        "p(90)": 1.937589999999999,
+        "p(95)": 2.887794999999995
+      }
+    },
+    "http_req_duration{operation:query}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 9.042940000000003,
+        "p(95)": 13.899754999999995,
+        "avg": 5.006924347127363,
+        "min": 0,
+        "med": 3.21565,
+        "max": 118.6903
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 2857283,
+        "rate": 15867.147458366922
+      }
+    },
+    "http_req_duration{operation:booking}": {
+      "contains": "time",
+      "values": {
+        "p(95)": 16.700414999999992,
+        "avg": 7.111972333437588,
+        "min": 0,
+        "med": 5.0794,
+        "max": 131.985,
+        "p(90)": 12.45719
+      },
+      "thresholds": {
+        "p(95)<1500": {
+          "ok": true
+        }
+      },
+      "type": "trend"
+    },
+    "http_req_failed": {
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 21328
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.0015890097524381092,
+        "min": 0,
+        "med": 0,
+        "max": 5.8641,
+        "p(90)": 0,
+        "p(95)": 0
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 10.383799999999999,
+        "p(95)": 15.1102,
+        "avg": 5.6380044683045725,
+        "min": 0,
+        "med": 3.93255,
+        "max": 131.985
+      }
+    },
+    "group_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 165.8027,
+        "p(90)": 15.07848,
+        "p(95)": 21.327560000000002,
+        "avg": 8.413685535391423,
+        "min": 0,
+        "med": 5.7235
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 521.3987992962144,
+        "min": 504.0909,
+        "med": 515.5163,
+        "max": 754.1819,
+        "p(90)": 537.1116400000001,
+        "p(95)": 550.594665
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0,
+        "avg": 0.006902855401350337,
+        "min": 0,
+        "med": 0,
+        "max": 21.706,
+        "p(90)": 0
+      }
+    },
+    "http_req_waiting": {
+      "contains": "time",
+      "values": {
+        "p(90)": 9.55346,
+        "p(95)": 14.33456499999999,
+        "avg": 4.848473987246812,
+        "min": 0,
+        "med": 3.1778500000000003,
+        "max": 131.0466
+      },
+      "type": "trend"
+    },
+    "reserva360_bookings_confirmed_201": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 2,
+        "rate": 0.011106458449069918
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 1,
+        "min": 0,
+        "max": 40
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0,
+        "p(95)": 0
+      }
+    },
+    "reserva360_query_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 118.6903,
+        "p(90)": 9.043260000000004,
+        "p(95)": 13.899919999999998,
+        "avg": 5.007259639724103,
+        "min": 0,
+        "med": 3.2157
+      },
+      "thresholds": {
+        "p(95)<800": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 21328,
+        "rate": 118.4392729008816
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 0,
+        "p(95)": 0,
+        "avg": 0.020643857839459885,
+        "min": 0,
+        "med": 0,
+        "max": 13.9913
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 8863297,
+        "rate": 49219.91992613303
+      }
+    },
+    "checks": {
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 42655,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate>0.99": {
+          "ok": true
+        }
+      },
+      "type": "rate"
+    },
+    "reserva360_business_conflicts_409": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 6392,
+        "rate": 35.49624120322746
+      }
+    }
+  },
+  "setup_data": {
+    "scenario": "spike",
+    "baseUrl": "http://127.0.0.1:58337"
+  }
+}

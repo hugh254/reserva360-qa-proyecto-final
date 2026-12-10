@@ -1,0 +1,252 @@
+name: Reserva360 QA Pipeline & Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      k6_scenario:
+        description: "Escenario de rendimiento k6 a ejecutar"
+        required: false
+        default: "smoke"
+        type: choice
+        options:
+          - smoke
+          - load
+          - spike
+          - stress
+      max_query_p95_ms:
+        description: "Quality Gate umbral p95 GET en ms (ajustar a 1 para simular fallo de gate)"
+        required: false
+        default: "800"
+        type: string
+      max_booking_p95_ms:
+        description: "Quality Gate umbral p95 Booking en ms"
+        required: false
+        default: "1500"
+        type: string
+      enable_demo_deploy:
+        description: "Ejecutar etapa de despliegue controlado a entorno demo tras aprobar gates"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NODE_VERSION: "20"
+  PACT_DO_NOT_TRACK: "true"
+
+jobs:
+  build-and-validate:
+    name: "QG-01 | Build & Validación Base"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalación reproducible de dependencias
+        run: npm ci
+
+      - name: Validar sintaxis, activos UI y arranque de servicios (QG-01)
+        run: npm run build
+
+  integration-and-resilience:
+    name: "QG-02 | Pruebas de Integración y Resiliencia"
+    needs: build-and-validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalación reproducible de dependencias
+        run: npm ci
+
+      - name: Ejecutar suites de Integración y Resiliencia (QG-02)
+        run: npm run ci:integration
+
+      - name: Publicar reporte JSON de Integración y Resiliencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-resilience-report
+          path: artifacts/integration-resilience-results.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  contract-pact:
+    name: "QG-03 | Verificación de Contratos (Pact)"
+    needs: build-and-validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalación reproducible de dependencias
+        run: npm ci
+
+      - name: Generar contratos consumidor y verificar proveedor real (QG-03)
+        run: npm run test:contract
+
+      - name: Publicar contratos Pact generados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pact-contracts
+          path: pacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  ui-e2e-playwright:
+    name: "QG-04 | Pruebas UI / E2E (Playwright)"
+    needs:
+      - integration-and-resilience
+      - contract-pact
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalación reproducible de dependencias
+        run: npm ci
+
+      - name: Instalar navegador Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar flujos críticos UI / E2E en modo headless (QG-04)
+        run: npm run test:e2e
+
+      - name: Publicar reporte HTML y trazas de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  performance-k6-gate:
+    name: "QG-05 | Performance Gate (Grafana k6)"
+    needs: ui-e2e-playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalación reproducible de dependencias
+        run: npm ci
+
+      - name: Instalar Grafana k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Ejecutar escenario k6 con validación bloqueante de thresholds (QG-05)
+        env:
+          MAX_QUERY_P95_MS: ${{ inputs.max_query_p95_ms || '800' }}
+          MAX_BOOKING_P95_MS: ${{ inputs.max_booking_p95_ms || '1500' }}
+        run: |
+          SCENARIO="${{ inputs.k6_scenario || 'smoke' }}"
+          echo "Ejecutando Quality Gate k6 con escenario: ${SCENARIO}"
+          npm run "perf:${SCENARIO}"
+
+      - name: Publicar resumen de métricas k6
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-performance-results
+          path: performance/results/${{ inputs.k6_scenario || 'smoke' }}-summary.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  quality-gates-summary:
+    name: "Consolidación de Quality Gates"
+    needs:
+      - build-and-validate
+      - integration-and-resilience
+      - contract-pact
+      - ui-e2e-playwright
+      - performance-k6-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar resumen ejecutivo en GitHub Step Summary
+        run: |
+          {
+            echo "## ✅ Reserva360 — Todos los Quality Gates Aprobados"
+            echo ""
+            echo "| Gate | Control Ejecutado | Estado |"
+            echo "| :--- | :--- | :---: |"
+            echo "| **QG-01** | Build, validación sintáctica y healthchecks | PASS |"
+            echo "| **QG-02** | Pruebas de Integración (7) y Resiliencia (5) | PASS |"
+            echo "| **QG-03** | Contratos Pact Consumidor/Proveedor + Ruptura | PASS |"
+            echo "| **QG-04** | Pruebas UI / E2E Playwright (5 flujos críticos) | PASS |"
+            echo "| **QG-05** | Performance Gate k6 (Thresholds cumplidos) | PASS |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-demo:
+    name: "Despliegue Opcional a Entorno Demo (Gated)"
+    needs: quality-gates-summary
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_demo_deploy == true && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: demo-staging
+    steps:
+      - name: Checkout del repositorio verificado
+        uses: actions/checkout@v4
+
+      - name: Empaquetar release candidata verificada para entorno Demo
+        run: |
+          mkdir -p dist-demo
+          tar --exclude='./node_modules' --exclude='./.git' --exclude='./dist-demo' -czf dist-demo/reserva360-release.tar.gz .
+          echo "Release candidata empaquetada tras superar QG-01..QG-05."
+
+      - name: Publicar paquete de despliegue Demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: reserva360-demo-release
+          path: dist-demo/reserva360-release.tar.gz
+          retention-days: 14
